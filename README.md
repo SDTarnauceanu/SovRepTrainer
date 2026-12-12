@@ -9,7 +9,7 @@
 - **[Download CustomsTrainer-v5.exe](https://github.com/SDTarnauceanu/SovRepTrainer/releases/download/v5.0.0-beta.1/CustomsTrainer-v5.exe)**
 - [Download SHA256SUMS.txt](https://github.com/SDTarnauceanu/SovRepTrainer/releases/download/v5.0.0-beta.1/SHA256SUMS.txt)
 
-This is a published **pre-release**. Native self-tests passed; some v5 controls still need testing in a loaded game map. It supports Steam game version **1.2.0.9, build 26953348 only**.
+This is a published **beta release**. Native self-tests passed; some v5 controls still need testing in a loaded game map. It supports Steam game version **1.2.0.9, build 26953348 only**.
 
 The standalone executable includes its C++ runtime. Source and build steps are below.
 
