@@ -1,0 +1,85 @@
+name: Publish verified trainer release
+
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/release.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sovrep-release-v5.0.0-beta.1
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.repository == 'SDTarnauceanu/SovRepTrainer'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      SOURCE_COMMIT: d70388c17b62022692eac00440fef572581b9391
+      RELEASE_TAG: v5.0.0-beta.1
+    steps:
+      - name: Download the reviewed files and check their checksum
+        shell: bash
+        run: |
+          set -euo pipefail
+          for name in CustomsTrainer-v5.exe SHA256SUMS.txt; do
+            gh api "repos/$GH_REPO/contents/dist/$name?ref=$SOURCE_COMMIT" --jq .content | base64 --decode > "$name"
+          done
+          printf '%s  %s\n' '61db39d6e1e296afe3157a512dda74d0278c41ed9afc5fcad2a0afee701a33c0' 'CustomsTrainer-v5.exe' > expected-checksum.txt
+          cmp expected-checksum.txt SHA256SUMS.txt
+          sha256sum --check SHA256SUMS.txt
+
+      - name: Prepare release notes
+        shell: bash
+        run: |
+          cat > release-notes.md <<'NOTES'
+          Windows x64 trainer for **Workers & Resources: Soviet Republic**.
+
+          **Supported game: Steam 1.2.0.9, build 26953348, SOVIET64.exe only.** Other executable builds are refused.
+
+          Features:
+          - Add normal workers, university-educated workers, and tourists at customs houses.
+          - Refill each worker group with 500 people when it falls below 100.
+          - Add 1,000,000 rubles or USD.
+          - Finish active university research.
+          - Toggle export prices x5; import prices stay unchanged.
+          - Move the calendar forward or backward one month.
+
+          Download **CustomsTrainer-v5.exe** from the assets below. No extra runtime, Cheat Engine, or mod loader is required. See the repository README for hotkeys and instructions. Close the trainer normally after use.
+
+          **Validation:** The native self-test passed, including 730 calendar transitions and worker-refill, money, research, export-price and restoration checks. Executable verification accepted the supported build and rejected an altered copy. Some v5 features still need testing in a loaded game map, so this is a pre-release.
+
+          Trainer SHA-256: `61db39d6e1e296afe3157a512dda74d0278c41ed9afc5fcad2a0afee701a33c0`.
+          NOTES
+
+      - name: Create a draft, verify downloads, and publish
+        shell: bash
+        run: |
+          set -euo pipefail
+          if gh release view "$RELEASE_TAG" --json isDraft --jq .isDraft > existing-release.txt 2>/dev/null; then
+            if [ "$(cat existing-release.txt)" != true ]; then
+              echo "Release already published; leaving it unchanged."
+              exit 0
+            fi
+            gh release upload "$RELEASE_TAG" CustomsTrainer-v5.exe SHA256SUMS.txt --clobber
+          else
+            gh release create "$RELEASE_TAG" CustomsTrainer-v5.exe SHA256SUMS.txt \
+              --target "$SOURCE_COMMIT" \
+              --title "SovRepTrainer v5 - Game 1.2.0.9 (Build 26953348)" \
+              --notes-file release-notes.md --draft --prerelease
+          fi
+          mkdir verified-downloads
+          gh release download "$RELEASE_TAG" --dir verified-downloads \
+            --pattern CustomsTrainer-v5.exe --pattern SHA256SUMS.txt
+          cmp CustomsTrainer-v5.exe verified-downloads/CustomsTrainer-v5.exe
+          cmp SHA256SUMS.txt verified-downloads/SHA256SUMS.txt
+          (cd verified-downloads && sha256sum --check SHA256SUMS.txt)
+          gh release edit "$RELEASE_TAG" --draft=false --prerelease --notes-file release-notes.md
