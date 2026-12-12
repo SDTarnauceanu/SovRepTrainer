@@ -1,0 +1,22 @@
+# Local build output and runtime logs
+*.obj
+*.pdb
+*.ilk
+*.exp
+*.lib
+*.log
+*.exe
+*.zip
+!dist/CustomsTrainer-v5.exe
+.vs/
+.vscode/
+build/
+# Local settings and credentials
+.env
+.env.*
+*.user
+*.suo
+*.key
+*.pem
+Thumbs.db
+Desktop.ini
