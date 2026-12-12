@@ -55,7 +55,7 @@ jobs:
 
           Download **CustomsTrainer-v5.exe** from the assets below. No extra runtime, Cheat Engine, or mod loader is required. See the repository README for hotkeys and instructions. Close the trainer normally after use.
 
-          **Validation:** The native self-test passed, including 730 calendar transitions and worker-refill, money, research, export-price and restoration checks. Executable verification accepted the supported build and rejected an altered copy. Some v5 features still need testing in a loaded game map, so this is a pre-release.
+          **Validation:** The native self-test passed, including 730 calendar transitions and worker-refill, money, research, export-price and restoration checks. Executable verification accepted the supported build and rejected an altered copy. Some v5 features still need testing in a loaded game map, so this is a beta release.
 
           Trainer SHA-256: `61db39d6e1e296afe3157a512dda74d0278c41ed9afc5fcad2a0afee701a33c0`.
           NOTES
@@ -65,16 +65,14 @@ jobs:
         run: |
           set -euo pipefail
           if gh release view "$RELEASE_TAG" --json isDraft --jq .isDraft > existing-release.txt 2>/dev/null; then
-            if [ "$(cat existing-release.txt)" != true ]; then
-              echo "Release already published; leaving it unchanged."
-              exit 0
+            if [ "$(cat existing-release.txt)" = true ]; then
+              gh release upload "$RELEASE_TAG" CustomsTrainer-v5.exe SHA256SUMS.txt --clobber
             fi
-            gh release upload "$RELEASE_TAG" CustomsTrainer-v5.exe SHA256SUMS.txt --clobber
           else
             gh release create "$RELEASE_TAG" CustomsTrainer-v5.exe SHA256SUMS.txt \
               --target "$SOURCE_COMMIT" \
-              --title "SovRepTrainer v5 - Game 1.2.0.9 (Build 26953348)" \
-              --notes-file release-notes.md --draft --prerelease
+              --title "SovRepTrainer v5 beta - Game 1.2.0.9 (Build 26953348)" \
+              --notes-file release-notes.md --draft
           fi
           mkdir verified-downloads
           gh release download "$RELEASE_TAG" --dir verified-downloads \
@@ -82,4 +80,6 @@ jobs:
           cmp CustomsTrainer-v5.exe verified-downloads/CustomsTrainer-v5.exe
           cmp SHA256SUMS.txt verified-downloads/SHA256SUMS.txt
           (cd verified-downloads && sha256sum --check SHA256SUMS.txt)
-          gh release edit "$RELEASE_TAG" --draft=false --prerelease --notes-file release-notes.md
+          gh release edit "$RELEASE_TAG" --draft=false --prerelease=false --latest \
+            --title "SovRepTrainer v5 beta - Game 1.2.0.9 (Build 26953348)" \
+            --notes-file release-notes.md
