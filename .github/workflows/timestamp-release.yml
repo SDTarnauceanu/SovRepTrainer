@@ -1,0 +1,23 @@
+name: Create timestamped testing release
+on:
+  push:
+    branches: ['release/20261213.1728']
+    paths: ['.github/workflows/timestamp-release.yml']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Publish testing snapshot
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh release download v5.0.0-beta.1 --pattern CustomsTrainer-v5.exe --pattern SHA256SUMS.txt
+          printf '%s  %s\n' '61db39d6e1e296afe3157a512dda74d0278c41ed9afc5fcad2a0afee701a33c0' 'CustomsTrainer-v5.exe' | sha256sum --check
+          sha256sum --check SHA256SUMS.txt
+          gh release create 20261213.1728 CustomsTrainer-v5.exe SHA256SUMS.txt --target 59cd734f7b37834af59a241844ad17409a463e3a --title 20261213.1728 --prerelease --latest=false --notes "Timestamped beta testing snapshot. Changes since v5.0.0-beta.1 are documentation and release workflow only. Includes the same checksum-verified executable, not a new build. Supported game: Steam 1.2.0.9 build 26953348, Windows x64 only. Previous native self-tests passed; loaded-map testing is incomplete. Batch timestamp: December 13, 2026, 17:28 America/Detroit."
